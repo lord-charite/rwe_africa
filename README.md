@@ -1,5 +1,7 @@
 # Sentinel-Afrika
 
+Collaborators: Hussein Bitambuka
+
 **Continuous post-market drug safety surveillance for African populations.**
 
 Most drugs are approved on trial populations that are 80–90% European in ancestry.
@@ -44,13 +46,6 @@ A clinician specifies a **PICOT** question — Population, Intervention, Compari
 Outcome, Timeframe — and gets back an evidence brief: relative risk with CI, a
 GRADE-style certainty rating, time-to-event, and explicit caveats.
 
-```bash
-# CLI: run the headline comparison (same question, two genotypes)
-python run_demo.py --one-click
-
-# Web app: the actual one-click interface
-python run_demo.py --serve     # then open http://localhost:5000
-```
 
 **The result that makes the case:** ask *"In HIV patients, what is the risk of CNS
 toxicity on efavirenz vs dolutegravir?"* and the answer **depends on the patient's
@@ -114,30 +109,6 @@ The efavirenz case is the whole thesis in one result: **a population-level numbe
 masks a high-risk genetic subgroup** — exactly the failure mode of a trial with no
 African representation.
 
----
-
-## Quick start
-
-```bash
-git clone https://github.com/<your-username>/sentinel-afrika.git
-cd sentinel-afrika
-pip install -r requirements.txt
-
-# Generate synthetic data + run the full detection pipeline
-python run_demo.py
-
-# Run the tests (validates the stats against textbook values)
-python tests/test_signal_detection.py
-
-# View the dashboard (serve locally so it can load the JSON report)
-python -m http.server 8000
-# then open http://localhost:8000/dashboard/
-```
-
-Expected output: **4 signals flagged** out of 11 drug–AE pairs screened, including
-both embedded signals, with the CYP2B6 gradient visible in the dashboard.
-
----
 
 ## Repository layout
 
