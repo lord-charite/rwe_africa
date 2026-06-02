@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sentinel-Afrika · Pharmacovigilance Signal Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root{
+    --ink:#10211c; --paper:#f7f5ef; --card:#ffffff; --line:#dfdbce;
+    --muted:#6b6a60; --acc:#c2410c; --acc2:#0f6e56; --gold:#b8860b;
+    --strong:#a32d2d; --moderate:#ba7517; --weak:#5f5e5a;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Iowan Old Style','Palatino Linotype',Georgia,serif;
+       background:var(--paper);color:var(--ink);line-height:1.6;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+  header{border-bottom:3px double var(--ink);padding:36px 0 22px;margin-bottom:8px}
+  .kicker{font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;letter-spacing:.28em;
+          text-transform:uppercase;color:var(--acc);font-weight:700}
+  h1{font-size:46px;line-height:1.02;letter-spacing:-.5px;margin:6px 0 4px;font-weight:800}
+  .sub{color:var(--muted);font-size:15px;font-style:italic}
+  .meta{font-family:ui-monospace,monospace;font-size:11px;color:var(--muted);margin-top:14px;letter-spacing:.04em}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;
+         background:var(--line);border:1px solid var(--line);margin:26px 0}
+  .stat{background:var(--card);padding:18px 20px}
+  .stat .n{font-size:30px;font-weight:800;letter-spacing:-1px;font-feature-settings:"tnum"}
+  .stat .l{font-family:ui-monospace,monospace;font-size:10px;text-transform:uppercase;
+           letter-spacing:.16em;color:var(--muted);margin-top:3px}
+  .stat.alert .n{color:var(--strong)}
+  h2{font-size:13px;font-family:ui-monospace,monospace;text-transform:uppercase;letter-spacing:.2em;
+     color:var(--ink);border-bottom:1px solid var(--ink);padding-bottom:8px;margin:38px 0 18px;font-weight:700}
+  .signal{background:var(--card);border:1px solid var(--line);border-left-width:5px;
+          margin-bottom:14px;padding:20px 24px}
+  .signal.strong{border-left-color:var(--strong)}
+  .signal.moderate{border-left-color:var(--moderate)}
+  .signal.weak{border-left-color:var(--weak)}
+  .signal.none{border-left-color:var(--line);opacity:.62}
+  .srow{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;flex-wrap:wrap}
+  .sname{font-size:21px;font-weight:800;letter-spacing:-.3px}
+  .sname .ae{color:var(--muted);font-weight:400;font-style:italic}
+  .badge{font-family:ui-monospace,monospace;font-size:10px;font-weight:700;text-transform:uppercase;
+         letter-spacing:.14em;padding:5px 11px;border-radius:2px;white-space:nowrap}
+  .badge.strong{background:#fceaea;color:var(--strong)}
+  .badge.moderate{background:#faeeda;color:var(--moderate)}
+  .badge.weak{background:#f1efe8;color:var(--weak)}
+  .badge.none{background:#f1efe8;color:var(--muted)}
+  .metrics{display:flex;gap:26px;flex-wrap:wrap;margin-top:16px;
+           font-family:ui-monospace,monospace;font-size:12px}
+  .metrics div span{display:block;font-size:18px;font-weight:700;color:var(--ink);
+                    font-feature-settings:"tnum";margin-top:2px}
+  .metrics div small{color:var(--muted);text-transform:uppercase;letter-spacing:.1em;font-size:9.5px}
+  .detail{margin-top:18px;border-top:1px dashed var(--line);padding-top:16px}
+  .detail h4{font-family:ui-monospace,monospace;font-size:10px;text-transform:uppercase;
+             letter-spacing:.16em;color:var(--acc2);margin-bottom:10px}
+  table{width:100%;border-collapse:collapse;font-family:ui-monospace,monospace;font-size:12px}
+  th{text-align:left;color:var(--muted);font-weight:600;text-transform:uppercase;font-size:9.5px;
+     letter-spacing:.1em;padding:6px 10px;border-bottom:1px solid var(--line)}
+  td{padding:7px 10px;border-bottom:1px solid #efece2}
+  .pillY{color:var(--strong);font-weight:700}
+  .pillN{color:var(--muted)}
+  .gradient{background:#fbf6ec;border:1px solid #e8dcc0;padding:12px 16px;margin-top:14px;font-size:13px}
+  .gradient b{color:var(--acc)}
+  .chartbox{margin-top:16px;height:180px}
+  footer{border-top:3px double var(--ink);margin-top:50px;padding:24px 0 60px;
+         font-family:ui-monospace,monospace;font-size:11px;color:var(--muted);line-height:1.8}
+  .disc{background:#f1efe8;border:1px solid var(--line);padding:14px 18px;margin:8px 0 0;
+        font-size:12px;color:var(--muted);font-family:ui-monospace,monospace;line-height:1.7}
+  .filterbar{display:flex;gap:8px;margin:8px 0 0;flex-wrap:wrap}
+  .fbtn{font-family:ui-monospace,monospace;font-size:11px;padding:6px 14px;border:1px solid var(--line);
+        background:var(--card);cursor:pointer;text-transform:uppercase;letter-spacing:.1em;border-radius:2px}
+  .fbtn.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="kicker">Continuous Post-Market Surveillance · Sub-Saharan Africa</div>
+    <h1>Sentinel&#8202;-&#8202;Afrika</h1>
+    <div class="sub">Real-world safety signal detection for populations clinical trials left behind</div>
+    <div class="meta" id="meta">Loading report&hellip;</div>
+  </header>
+
+  <div class="stats" id="stats"></div>
+
+  <div class="filterbar" id="filterbar"></div>
+
+  <h2>Detected Signals</h2>
+  <div id="signals"></div>
+
+  <div class="disc" id="disclaimer"></div>
+
+  <footer>
+    SENTINEL-AFRIKA MVP &middot; demonstration build on synthetic data<br>
+    Methods: PRR / ROR / EBGM disproportionality &middot; Fisher exact for rare events &middot;
+    Kaplan-Meier time-to-event &middot; CYP2B6 pharmacogenomic stratification<br>
+    Not for clinical use. Signals require epidemiological review &amp; confirmatory study before any regulatory action.
+  </footer>
+</div>
+
+<script>
+const CONF_ORDER = {strong:0, moderate:1, weak:2, none:3};
+let DATA = null, FILTER = "all";
+
+async function load(){
+  try{
+    const res = await fetch('../output/signal_report.json');
+    DATA = await res.json();
+  }catch(e){
+    // Fallback: try embedded data element
+    const el = document.getElementById('embedded-data');
+    if(el){ DATA = JSON.parse(el.textContent); }
+    else { document.getElementById('meta').textContent =
+      'Could not load output/signal_report.json — run the pipeline first (python -m src.pipeline).'; return; }
+  }
+  render();
+}
+
+function render(){
+  const cs = DATA.cohort_summary;
+  document.getElementById('meta').textContent =
+    `Generated ${new Date(DATA.generated_at).toLocaleString()} · ${Object.keys(cs.countries).length} countries · feed: synthetic HIV/ARV cohort`;
+
+  const flagged = DATA.signals.filter(s=>s.signal_flag);
+  const strong = flagged.filter(s=>s.confidence==='strong').length;
+  const stats = [
+    ['Patients', cs.total_patients.toLocaleString(), ''],
+    ['Exposures', cs.total_exposures.toLocaleString(), ''],
+    ['Adverse events', cs.total_aes.toLocaleString(), ''],
+    ['Pairs screened', DATA.signals.length, ''],
+    ['Signals flagged', flagged.length, 'alert'],
+  ];
+  document.getElementById('stats').innerHTML = stats.map(([l,n,c])=>
+    `<div class="stat ${c}"><div class="n">${n}</div><div class="l">${l}</div></div>`).join('');
+
+  const filters = ['all','strong','moderate','weak','none'];
+  document.getElementById('filterbar').innerHTML = filters.map(f=>
+    `<button class="fbtn ${f===FILTER?'on':''}" onclick="setFilter('${f}')">${f}</button>`).join('');
+
+  const list = [...DATA.signals].sort((a,b)=>{
+    const ca = a.signal_flag?CONF_ORDER[a.confidence]:CONF_ORDER.none;
+    const cb = b.signal_flag?CONF_ORDER[b.confidence]:CONF_ORDER.none;
+    if(ca!==cb) return ca-cb;
+    return b.prr-a.prr;
+  }).filter(s=>{
+    if(FILTER==='all') return true;
+    const c = s.signal_flag?s.confidence:'none';
+    return c===FILTER;
+  });
+
+  document.getElementById('signals').innerHTML = list.map(renderSignal).join('') ||
+    '<p style="color:var(--muted);font-style:italic">No signals in this filter.</p>';
+
+  list.forEach(s=>{ if(s.temporal && s.signal_flag) drawChart(s); });
+
+  document.getElementById('disclaimer').innerHTML =
+    '<b>Reading the signals:</b> PRR = proportional reporting ratio (≈ relative risk vs comparator drugs). ' +
+    'EBGM05 = lower bound of Bayesian-shrunk estimate (conservative). Where a pooled signal is only moderate but ' +
+    'pharmacogenomic stratification shows a strong gradient, the population-level number is <i>masking</i> a ' +
+    'high-risk subgroup — the exact failure mode of trials with no African representation.';
+}
+
+function setFilter(f){ FILTER=f; render(); }
+
+function key(label, val){ return `<div><small>${label}</small><span>${val}</span></div>`; }
+
+function renderSignal(s){
+  const conf = s.signal_flag ? s.confidence : 'none';
+  const ct = s.contingency;
+  let html = `<div class="signal ${conf}">
+    <div class="srow">
+      <div class="sname">${s.drug_name||s.drug} <span class="ae">&rarr; ${prettyAE(s.ae_code)}</span></div>
+      <span class="badge ${conf}">${s.signal_flag?conf:'no signal'}</span>
+    </div>
+    <div class="metrics">
+      ${key('PRR', s.prr.toFixed(2))}
+      ${key('95% CI', '['+s.prr_ci[0].toFixed(1)+', '+s.prr_ci[1].toFixed(1)+']')}
+      ${key('EBGM', s.ebgm.toFixed(2))}
+      ${key('EBGM05', s.ebgm05.toFixed(2))}
+      ${key('χ²', s.chi2.toFixed(1))}
+      ${key('exposed events', ct.a)}
+      ${key('control events', ct.c)}
+    </div>`;
+
+  if(s.pgx_stratified){
+    const rows = s.pgx_stratified.by_phenotype.map(r=>{
+      const f = r.signal_flag?'pillY':'pillN';
+      return `<tr><td>${r.stratum_phenotype}</td><td>${r.n_exposed}</td><td>${r.events_exposed}</td>
+        <td>${r.prr.toFixed(2)}</td><td class="${f}">${r.signal_flag?r.confidence:'—'}</td></tr>`;
+    }).join('');
+    html += `<div class="detail"><h4>⚥ Pharmacogenomic stratification · CYP2B6</h4>
+      <table><thead><tr><th>Metabolizer</th><th>N exposed</th><th>Events</th><th>PRR</th><th>Signal</th></tr></thead>
+      <tbody>${rows}</tbody></table>
+      <div class="gradient">Pooled PRR <b>${s.pgx_stratified.overall.prr}</b> (${s.pgx_stratified.overall.confidence})
+      conceals a dose-response gradient: <b>slow metabolizers</b> carry the bulk of the risk.</div></div>`;
+  }
+
+  if(s.temporal && s.signal_flag){
+    html += `<div class="detail"><h4>⏱ Time-to-event (cumulative risk after initiation)</h4>
+      <div class="chartbox"><canvas id="chart-${s.drug}-${s.ae_code}"></canvas></div></div>`;
+  }
+
+  if(s.substandard_check && s.substandard_check.interpretation!=='insufficient_data'){
+    html += `<div class="detail"><h4>⚗ Substandard-medicine confounder check</h4>
+      <div class="metrics">${key('Interpretation', s.substandard_check.interpretation.replace(/_/g,' '))}</div></div>`;
+  }
+
+  html += `</div>`;
+  return html;
+}
+
+function drawChart(s){
+  const t = s.temporal;
+  const id = `chart-${s.drug}-${s.ae_code}`;
+  const el = document.getElementById(id);
+  if(!el) return;
+  const pts = [
+    {x:0,y:0},{x:30,y:(t.risk_at_30d||0)*100},{x:90,y:(t.risk_at_90d||0)*100},
+    {x:180,y:(t.risk_at_180d||0)*100},{x:365,y:(t.risk_at_365d||0)*100}
+  ];
+  new Chart(el,{type:'line',data:{datasets:[{data:pts,borderColor:'#c2410c',
+    backgroundColor:'rgba(194,65,12,.08)',fill:true,tension:.3,pointRadius:3}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+    scales:{x:{type:'linear',title:{display:true,text:'days since drug start'},
+      ticks:{font:{family:'monospace',size:10}}},
+      y:{title:{display:true,text:'cumulative risk %'},
+      ticks:{font:{family:'monospace',size:10}}}}}});
+}
+
+function prettyAE(code){
+  const m={NTD:'Neural tube defect',HEPATOTOX:'Drug-induced hepatitis',
+    CNS_INSOMNIA:'Insomnia / sleep disturbance',CNS_DEPRESS:'Depression',
+    CNS_DIZZY:'Dizziness',RASH:'Drug eruption',RENAL:'Acute kidney injury',
+    NEUROPATHY:'Peripheral neuropathy',GI:'GI disorder',ANEMIA:'Anemia'};
+  return m[code]||code;
+}
+
+load();
+</script>
+<script type="application/json" id="embedded-data">{"generated_at": "2026-05-28T16:31:09.986002", "cohort_summary": {"total_patients": 10000, "total_exposures": 32336, "total_aes": 8270, "countries": {"NG": 3542, "ZA": 1983, "KE": 1242, "ET": 992, "UG": 974, "TZ": 785, "BW": 482}}, "signals": [{"drug": "DTG", "drug_name": "Dolutegravir", "ae_code": "NTD", "contingency": {"a": 10, "b": 6545, "c": 1, "d": 3441}, "prr": 5.25, "prr_ci": [0.67, 41.0], "ror": 5.26, "ebgm": 1.36, "ebgm05": 0.75, "chi2": 3.13, "p_value": 0.07677010863986812, "signal_flag": true, "confidence": "weak", "temporal": {"median_time_to_event_days": null, "risk_at_30d": 0.0, "risk_at_90d": 0.0, "risk_at_180d": 0.0, "risk_at_365d": 0.0002, "total_events": 8}, "substandard_check": {"substandard_subset": {"n_exposed": 0, "prr": null, "signal_flag": null}, "quality_assured_subset": {"n_exposed": 0, "prr": null, "signal_flag": null}, "interpretation": "insufficient_data"}}, {"drug": "DTG", "drug_name": "Dolutegravir", "ae_code": "HEPATOTOX", "contingency": {"a": 175, "b": 6380, "c": 93, "d": 3349}, "prr": 0.99, "prr_ci": [0.77, 1.27], "ror": 0.99, "ebgm": 1.0, "ebgm05": 0.88, "chi2": 0.01, "p_value": 0.9245484056463265, "signal_flag": false, "confidence": "none"}, {"drug": "DTG", "drug_name": "Dolutegravir", "ae_code": "RASH", "contingency": {"a": 407, "b": 6148, "c": 191, "d": 3251}, "prr": 1.12, "prr_ci": [0.95, 1.32], "ror": 1.13, "ebgm": 1.04, "ebgm05": 0.95, "chi2": 1.75, "p_value": 0.18618557952063042, "signal_flag": false, "confidence": "none"}, {"drug": "DTG", "drug_name": "Dolutegravir", "ae_code": "GI", "contingency": {"a": 1096, "b": 5459, "c": 581, "d": 2861}, "prr": 0.99, "prr_ci": [0.9, 1.09], "ror": 0.99, "ebgm": 1.0, "ebgm05": 0.95, "chi2": 0.04, "p_value": 0.8391355032241028, "signal_flag": false, "confidence": "none"}, {"drug": "EFV", "drug_name": "Efavirenz", "ae_code": "CNS_INSOMNIA", "contingency": {"a": 612, "b": 2575, "c": 715, "d": 5401}, "prr": 1.64, "prr_ci": [1.49, 1.81], "ror": 1.8, "ebgm": 1.35, "ebgm05": 1.26, "chi2": 96.69, "p_value": 8.118477325097845e-23, "signal_flag": true, "confidence": "moderate", "temporal": {"median_time_to_event_days": null, "risk_at_30d": 0.0075, "risk_at_90d": 0.0188, "risk_at_180d": 0.0348, "risk_at_365d": 0.0698, "total_events": 500}, "substandard_check": {"substandard_subset": {"n_exposed": 0, "prr": null, "signal_flag": null}, "quality_assured_subset": {"n_exposed": 0, "prr": null, "signal_flag": null}, "interpretation": "insufficient_data"}, "pgx_stratified": {"overall": {"prr": 1.64, "prr_ci": "(1.49, 1.81)", "ebgm05": 1.26, "signal_flag": true, "confidence": "moderate"}, "by_phenotype": [{"stratum_gene": "CYP2B6", "stratum_phenotype": "normal", "n_exposed": 194, "n_control": 308, "events_exposed": 32, "events_control": 35, "prr": 1.45, "prr_ci": "(0.93, 2.26)", "ebgm": 1.23, "ebgm05": 0.9, "chi2": 2.71, "signal_flag": false, "confidence": "none"}, {"stratum_gene": "CYP2B6", "stratum_phenotype": "intermediate", "n_exposed": 285, "n_control": 478, "events_exposed": 72, "events_control": 53, "prr": 2.28, "prr_ci": "(1.65, 3.15)", "ebgm": 1.54, "ebgm05": 1.25, "chi2": 26.19, "signal_flag": true, "confidence": "strong"}, {"stratum_gene": "CYP2B6", "stratum_phenotype": "slow", "n_exposed": 181, "n_control": 273, "events_exposed": 97, "events_control": 34, "prr": 4.3, "prr_ci": "(3.06, 6.06)", "ebgm": 1.85, "ebgm05": 1.55, "chi2": 89.72, "signal_flag": true, "confidence": "strong"}]}}, {"drug": "EFV", "drug_name": "Efavirenz", "ae_code": "CNS_DEPRESS", "contingency": {"a": 439, "b": 2748, "c": 558, "d": 5558}, "prr": 1.51, "prr_ci": [1.34, 1.7], "ror": 1.59, "ebgm": 1.28, "ebgm05": 1.19, "chi2": 47.37, "p_value": 5.879707222729516e-12, "signal_flag": true, "confidence": "moderate", "temporal": {"median_time_to_event_days": null, "risk_at_30d": 0.0035, "risk_at_90d": 0.01, "risk_at_180d": 0.0198, "risk_at_365d": 0.0436, "total_events": 351}, "substandard_check": {"substandard_subset": {"n_exposed": 0, "prr": null, "signal_flag": null}, "quality_assured_subset": {"n_exposed": 0, "prr": null, "signal_flag": null}, "interpretation": "insufficient_data"}, "pgx_stratified": {"overall": {"prr": 1.51, "prr_ci": "(1.34, 1.70)", "ebgm05": 1.19, "signal_flag": true, "confidence": "moderate"}, "by_phenotype": [{"stratum_gene": "CYP2B6", "stratum_phenotype": "normal", "n_exposed": 194, "n_control": 308, "events_exposed": 25, "events_control": 27, "prr": 1.47, "prr_ci": "(0.88, 2.46)", "ebgm": 1.24, "ebgm05": 0.86, "chi2": 2.18, "signal_flag": false, "confidence": "none"}, {"stratum_gene": "CYP2B6", "stratum_phenotype": "intermediate", "n_exposed": 285, "n_control": 478, "events_exposed": 59, "events_control": 36, "prr": 2.75, "prr_ci": "(1.87, 4.05)", "ebgm": 1.65, "ebgm05": 1.32, "chi2": 28.41, "signal_flag": true, "confidence": "strong"}, {"stratum_gene": "CYP2B6", "stratum_phenotype": "slow", "n_exposed": 181, "n_control": 273, "events_exposed": 76, "events_control": 28, "prr": 4.09, "prr_ci": "(2.77, 6.05)", "ebgm": 1.82, "ebgm05": 1.49, "chi2": 62.06, "signal_flag": true, "confidence": "strong"}]}}, {"drug": "EFV", "drug_name": "Efavirenz", "ae_code": "CNS_DIZZY", "contingency": {"a": 464, "b": 2723, "c": 539, "d": 5577}, "prr": 1.65, "prr_ci": [1.47, 1.86], "ror": 1.76, "ebgm": 1.35, "ebgm05": 1.25, "chi2": 71.92, "p_value": 2.2400959240274123e-17, "signal_flag": true, "confidence": "moderate", "temporal": {"median_time_to_event_days": null, "risk_at_30d": 0.0013, "risk_at_90d": 0.0088, "risk_at_180d": 0.0242, "risk_at_365d": 0.0506, "total_events": 379}, "substandard_check": {"substandard_subset": {"n_exposed": 0, "prr": null, "signal_flag": null}, "quality_assured_subset": {"n_exposed": 0, "prr": null, "signal_flag": null}, "interpretation": "insufficient_data"}, "pgx_stratified": {"overall": {"prr": 1.65, "prr_ci": "(1.47, 1.86)", "ebgm05": 1.25, "signal_flag": true, "confidence": "moderate"}, "by_phenotype": [{"stratum_gene": "CYP2B6", "stratum_phenotype": "normal", "n_exposed": 194, "n_control": 308, "events_exposed": 17, "events_control": 23, "prr": 1.17, "prr_ci": "(0.64, 2.14)", "ebgm": 1.1, "ebgm05": 0.7, "chi2": 0.27, "signal_flag": false, "confidence": "none"}, {"stratum_gene": "CYP2B6", "stratum_phenotype": "intermediate", "n_exposed": 285, "n_control": 478, "events_exposed": 57, "events_control": 49, "prr": 1.95, "prr_ci": "(1.37, 2.78)", "ebgm": 1.43, "ebgm05": 1.14, "chi2": 14.19, "signal_flag": true, "confidence": "moderate"}, {"stratum_gene": "CYP2B6", "stratum_phenotype": "slow", "n_exposed": 181, "n_control": 273, "events_exposed": 74, "events_control": 22, "prr": 5.07, "prr_ci": "(3.28, 7.86)", "ebgm": 1.92, "ebgm05": 1.57, "chi2": 70.33, "signal_flag": true, "confidence": "strong"}]}}, {"drug": "EFV", "drug_name": "Efavirenz", "ae_code": "HEPATOTOX", "contingency": {"a": 84, "b": 3103, "c": 156, "d": 5960}, "prr": 1.03, "prr_ci": [0.8, 1.34], "ror": 1.03, "ebgm": 1.02, "ebgm05": 0.85, "chi2": 0.06, "p_value": 0.8060830682042108, "signal_flag": false, "confidence": "none"}, {"drug": "EFV", "drug_name": "Efavirenz", "ae_code": "RASH", "contingency": {"a": 180, "b": 3007, "c": 376, "d": 5740}, "prr": 0.92, "prr_ci": [0.77, 1.09], "ror": 0.91, "ebgm": 0.95, "ebgm05": 0.83, "chi2": 0.93, "p_value": 0.33444009994976337, "signal_flag": false, "confidence": "none"}, {"drug": "INH", "drug_name": "Isoniazid", "ae_code": "NEUROPATHY", "contingency": {"a": 38, "b": 1130, "c": 94, "d": 2242}, "prr": 0.81, "prr_ci": [0.56, 1.17], "ror": 0.8, "ebgm": 0.87, "ebgm05": 0.65, "chi2": 1.28, "p_value": 0.25877187189618583, "signal_flag": false, "confidence": "none"}, {"drug": "INH", "drug_name": "Isoniazid", "ae_code": "HEPATOTOX", "contingency": {"a": 21, "b": 1147, "c": 67, "d": 2269}, "prr": 0.63, "prr_ci": [0.39, 1.02], "ror": 0.62, "ebgm": 0.72, "ebgm05": 0.49, "chi2": 3.64, "p_value": 0.056318322959522354, "signal_flag": false, "confidence": "none"}]}</script>
+</body>
+</html>

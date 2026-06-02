@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>One-click · Sentinel-Afrika RWE</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --green:#1d9e75; --green-d:#0f6e56; --green-l:#e1f5ee;
+    --ink:#16201c; --muted:#69756f; --line:#e3e6e2; --bg:#f6f8f6; --card:#fff;
+    --high:#0f6e56; --high-bg:#e1f5ee; --mod:#185fa5; --mod-bg:#e6f1fb;
+    --low:#854f0b; --low-bg:#faeeda; --insuf:#69756f; --insuf-bg:#f1efe8;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.6}
+  .wrap{max-width:880px;margin:0 auto;padding:0 22px}
+  header{padding:34px 0 20px}
+  .brand{display:flex;align-items:center;gap:13px}
+  .dot{width:42px;height:42px;border-radius:50%;background:var(--green);display:flex;
+       align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(29,158,117,.3)}
+  .dot svg{width:24px;height:24px;fill:#fff}
+  h1{font-size:25px;font-weight:600;letter-spacing:-.4px}
+  .tag{font-size:13.5px;color:var(--muted)}
+  .lede{font-family:'Newsreader',Georgia,serif;font-size:18px;line-height:1.55;color:var(--ink);
+        margin:22px 0 6px;max-width:640px}
+  .lede em{color:var(--green-d);font-style:italic}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;
+        padding:22px 24px;margin-top:18px}
+  .eyebrow{font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:.18em;
+           text-transform:uppercase;color:var(--muted);margin-bottom:14px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px}
+  label{font-size:12.5px;color:var(--muted);display:block;margin-bottom:5px;font-weight:500}
+  select,input{width:100%;height:40px;padding:0 12px;border:1px solid var(--line);border-radius:9px;
+               font-size:14px;font-family:inherit;background:#fff;color:var(--ink);cursor:pointer;
+               transition:border-color .15s,box-shadow .15s}
+  select:focus,input:focus{outline:none;border-color:var(--green);box-shadow:0 0 0 3px rgba(29,158,117,.13)}
+  .greenbtn{margin-top:18px;width:100%;background:var(--green);color:#fff;border:none;padding:14px;
+            border-radius:11px;font-size:15px;font-weight:600;cursor:pointer;display:flex;
+            align-items:center;justify-content:center;gap:9px;transition:background .15s,transform .08s;
+            box-shadow:0 2px 10px rgba(29,158,117,.28)}
+  .greenbtn:hover{background:var(--green-d)}
+  .greenbtn:active{transform:scale(.99)}
+  .greenbtn svg{width:18px;height:18px;fill:#fff}
+
+  .question{font-family:'Newsreader',Georgia,serif;font-size:17px;font-style:italic;color:var(--ink);
+            margin:20px 4px 0;line-height:1.5}
+
+  .brief{margin-top:14px;animation:rise .35s ease}
+  @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .briefhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+  .pill{font-family:'IBM Plex Mono',monospace;font-size:10.5px;font-weight:500;text-transform:uppercase;
+        letter-spacing:.1em;padding:5px 12px;border-radius:8px}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:11px}
+  .stat{background:var(--bg);border-radius:11px;padding:13px 15px}
+  .stat .lab{font-size:11.5px;color:var(--muted)}
+  .stat .big{font-size:27px;font-weight:600;letter-spacing:-.5px;margin-top:1px}
+  .stat .sub{font-size:11px;color:var(--muted);font-family:'IBM Plex Mono',monospace}
+  .interp{font-size:14.5px;line-height:1.6;padding:13px 15px;border-radius:11px;margin-top:14px}
+  .caveats{margin-top:14px;padding-top:14px;border-top:1px dashed var(--line)}
+  .caveats li{font-size:12.5px;color:var(--muted);line-height:1.55;margin-bottom:6px;
+              list-style:none;padding-left:20px;position:relative}
+  .caveats li:before{content:"";position:absolute;left:4px;top:8px;width:5px;height:5px;
+                     border-radius:50%;background:var(--muted);opacity:.5}
+  .timeline{margin-top:14px;font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--muted)}
+  .examples{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+  .chip{font-size:12.5px;padding:7px 13px;border:1px solid var(--line);border-radius:20px;
+        background:#fff;cursor:pointer;color:var(--ink);transition:all .15s}
+  .chip:hover{border-color:var(--green);color:var(--green-d);background:var(--green-l)}
+  .loading{text-align:center;padding:28px;color:var(--muted);font-size:14px}
+  footer{padding:28px 0 56px;color:var(--muted);font-size:12px;line-height:1.7;
+         font-family:'IBM Plex Mono',monospace}
+  .err{padding:16px;background:var(--low-bg);color:var(--low);border-radius:11px;font-size:14px;margin-top:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="dot"><svg viewBox="0 0 24 24"><path d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg></div>
+      <div>
+        <h1>One-click</h1>
+        <div class="tag">Sentinel-Afrika · real-world evidence at the point of care</div>
+      </div>
+    </div>
+    <p class="lede">Ask a clinical question. Get a retrospective observational study from
+      <em>African patient data</em> in seconds — for the patients global trials never enrolled.</p>
+    <nav style="display:flex;gap:6px;margin-top:18px;font-size:13.5px">
+      <a href="/" style="padding:8px 14px;border-radius:9px;background:var(--ink);color:#fff;text-decoration:none;font-weight:500">One-click</a>
+      <a href="/disease.html" style="padding:8px 14px;border-radius:9px;color:var(--muted);text-decoration:none;font-weight:500">Disease state</a>
+    </nav>
+  </header>
+
+  <div class="card">
+    <div class="eyebrow">Build your question · PICOT</div>
+    <div class="grid">
+      <div><label>Population — country</label>
+        <select id="country"><option value="all">All countries</option></select></div>
+      <div><label>Population — CYP2B6 metabolizer</label>
+        <select id="geno">
+          <option value="all">All patients (pooled)</option>
+          <option value="normal">Normal only</option>
+          <option value="intermediate">Intermediate only</option>
+          <option value="slow">Slow only</option>
+        </select></div>
+      <div><label>Intervention drug</label><select id="intervention"></select></div>
+      <div><label>Comparator</label><select id="comparison"></select></div>
+      <div><label>Outcome</label><select id="outcome"></select></div>
+      <div><label>Timeframe (days)</label>
+        <input id="timeframe" type="number" value="365" min="30" max="1825" step="30"></div>
+    </div>
+    <button class="greenbtn" id="run">
+      <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg> Generate evidence
+    </button>
+    <div class="examples" id="examples"></div>
+  </div>
+
+  <div class="question" id="question"></div>
+  <div id="result"></div>
+
+  <footer>
+    Sentinel-Afrika One-click · demonstration MVP on synthetic data<br>
+    Methods: cumulative-incidence relative risk · PRR/ROR/EBGM · Kaplan-Meier · log-rank · CYP2B6 stratification<br>
+    Not a medical device. Not for clinical use. Observational associations are not causation.
+  </footer>
+</div>
+
+<script>
+const DRUGN={EFV:"efavirenz",DTG:"dolutegravir",NVP:"nevirapine",INH:"isoniazid",
+  RIF:"rifampicin",TDF:"tenofovir",AZT:"zidovudine",LPV:"lopinavir/r","3TC":"lamivudine",FTC:"emtricitabine",ANY_OTHER:"any comparator ARV"};
+let OPTS=null;
+
+const EXAMPLES=[
+  {label:"EFV vs DTG · CNS · slow metabolizers", set:{intervention:"EFV",comparison:"DTG",outcome:"CNS_INSOMNIA",geno:"slow"}},
+  {label:"EFV vs DTG · CNS · normal metabolizers", set:{intervention:"EFV",comparison:"DTG",outcome:"CNS_INSOMNIA",geno:"normal"}},
+  {label:"DTG · neural tube defects", set:{intervention:"DTG",comparison:"ANY_OTHER",outcome:"NTD",geno:"all"}},
+  {label:"INH · neuropathy", set:{intervention:"INH",comparison:"ANY_OTHER",outcome:"NEUROPATHY",geno:"all"}},
+];
+
+async function init(){
+  try{
+    const r=await fetch('/api/options'); OPTS=await r.json();
+  }catch(e){
+    document.getElementById('result').innerHTML=
+      '<div class="err">Could not reach the API. Start the server with <code>python -m src.server</code>, then reload.</div>';
+    return;
+  }
+  const cs=document.getElementById('country');
+  OPTS.countries.forEach(c=>cs.innerHTML+=`<option value="${c}">${c}</option>`);
+  const iv=document.getElementById('intervention'), cp=document.getElementById('comparison'), ou=document.getElementById('outcome');
+  OPTS.drugs.forEach(d=>{iv.innerHTML+=`<option value="${d.code}">${d.name}</option>`;
+    cp.innerHTML+=`<option value="${d.code}">${d.name}</option>`;});
+  cp.innerHTML+=`<option value="ANY_OTHER">Any other ARV</option>`;
+  OPTS.outcomes.forEach(o=>ou.innerHTML+=`<option value="${o.code}">${o.name}</option>`);
+  iv.value="EFV"; cp.value="DTG"; ou.value="CNS_INSOMNIA";
+
+  const ex=document.getElementById('examples');
+  EXAMPLES.forEach(e=>{const c=document.createElement('button');c.className='chip';c.textContent=e.label;
+    c.onclick=()=>{applyExample(e.set);run();};ex.appendChild(c);});
+
+  ['country','geno','intervention','comparison','outcome','timeframe'].forEach(id=>
+    document.getElementById(id).addEventListener('change',updateQ));
+  document.getElementById('run').addEventListener('click',run);
+  updateQ(); run();
+}
+
+function applyExample(s){for(const k in s)document.getElementById(k).value=s[k]; updateQ();}
+
+function val(id){return document.getElementById(id).value;}
+
+function updateQ(){
+  const geno=val('geno')==='all'?'':` with CYP2B6 ${val('geno')}-metabolizer status`;
+  const ctry=val('country')==='all'?'':` in ${val('country')}`;
+  document.getElementById('question').textContent=
+    `"In HIV patients${geno}${ctry}, what is the risk of ${oname(val('outcome'))} over ${val('timeframe')} days on ${DRUGN[val('intervention')]} versus ${DRUGN[val('comparison')]}?"`;
+}
+function oname(code){const o=OPTS.outcomes.find(x=>x.code===code);return o?o.name.toLowerCase():code;}
+
+async function run(){
+  const res=document.getElementById('result');
+  res.innerHTML='<div class="loading">Running observational study…</div>';
+  const pop={condition:"HIV"};
+  if(val('country')!=='all')pop.country=[val('country')];
+  if(val('geno')!=='all')pop.cyp2b6=val('geno');
+  const body={population:pop,intervention:val('intervention'),comparison:val('comparison'),
+    outcome:val('outcome'),timeframe_days:parseInt(val('timeframe'))};
+  let b;
+  try{const r=await fetch('/api/query',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});b=await r.json();}
+  catch(e){res.innerHTML='<div class="err">Query failed. Is the server running?</div>';return;}
+  render(b);
+}
+
+function gradeStyle(g){
+  return {high:['var(--high)','var(--high-bg)'],moderate:['var(--mod)','var(--mod-bg)'],
+    low:['var(--low)','var(--low-bg)'],insufficient:['var(--insuf)','var(--insuf-bg)']}[g]||['var(--insuf)','var(--insuf-bg)'];
+}
+
+function render(b){
+  const res=document.getElementById('result');
+  const [gc,gbg]=gradeStyle(b.strength_of_evidence);
+  const ri=(b.risk_intervention*100), rc=(b.risk_comparison*100);
+  let tline='';
+  if(b.temporal && b.temporal.risk_at_365d!=null){
+    tline=`<div class="timeline">⏱ cumulative risk: ${(b.temporal.risk_at_90d*100).toFixed(1)}% by 90d · ${(b.temporal.risk_at_365d*100).toFixed(1)}% by 1y · log-rank p=${b.logrank_p}</div>`;
+  }
+  let dcblock='';
+  if(b.disease_context && b.disease_context.indicators){
+    const inds=b.disease_context.indicators.map(i=>{
+      const arr={rising:'↑',falling:'↓',stable:'→'}[i.trend]||'—';
+      return `<span style="display:inline-block;padding:5px 11px;background:var(--green-l);color:var(--green-d);border-radius:7px;font-size:12px;margin:3px 4px 0 0;font-family:'IBM Plex Mono',monospace">${i.disease}: ${i.value} ${i.unit||''} ${arr}</span>`;
+    }).join('');
+    const ob=b.disease_context.active_outbreaks>0?
+      `<span style="display:inline-block;padding:5px 11px;background:#fceaea;color:#a32d2d;border-radius:7px;font-size:12px;margin:3px 4px 0 0;font-family:'IBM Plex Mono',monospace">⚠ ${b.disease_context.active_outbreaks} outbreak alert(s)</span>`:'';
+    dcblock=`<div style="margin-top:14px;padding-top:14px;border-top:1px dashed var(--line)">
+      <div style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin-bottom:6px">Disease state · ${b.disease_context.country}</div>
+      <div style="font-size:13px;color:var(--ink);margin-bottom:6px">${b.disease_context.summary}</div>
+      <div>${inds}${ob}</div>
+    </div>`;
+  }
+  res.innerHTML=`
+  <div class="card brief">
+    <div class="briefhead">
+      <div class="eyebrow" style="margin:0">Evidence brief · generated ${b.generated_at.replace('T',' ')}</div>
+      <span class="pill" style="background:${gbg};color:${gc}">${b.strength_of_evidence} certainty</span>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="lab">Relative risk</div><div class="big" style="color:${gc}">${b.relative_risk.toFixed(2)}</div>
+        <div class="sub">95% CI ${b.rr_ci[0].toFixed(2)}–${b.rr_ci[1].toFixed(2)}</div></div>
+      <div class="stat"><div class="lab">${DRUGN[b.picot.intervention]}</div><div class="big">${ri.toFixed(1)}%</div>
+        <div class="sub">${b.events_intervention} / ${b.n_intervention.toLocaleString()}</div></div>
+      <div class="stat"><div class="lab">${DRUGN[b.picot.comparison]}</div><div class="big">${rc.toFixed(1)}%</div>
+        <div class="sub">${b.events_comparison} / ${b.n_comparison.toLocaleString()}</div></div>
+    </div>
+    <div class="interp" style="background:${gbg};color:${gc==='var(--insuf)'?'var(--ink)':gc}">${b.interpretation}</div>
+    ${tline}
+    ${dcblock}
+    <ul class="caveats">${b.caveats.map(c=>`<li>${c}</li>`).join('')}</ul>
+  </div>`;
+}
+</script>
+</body>
+</html>

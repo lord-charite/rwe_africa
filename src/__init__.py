@@ -1,0 +1,1 @@
+"""African Pharmacovigilance MVP."""

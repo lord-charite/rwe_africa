@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sentinel-Afrika · Pharmacovigilance Signal Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root{
+    --ink:#10211c; --paper:#f7f5ef; --card:#ffffff; --line:#dfdbce;
+    --muted:#6b6a60; --acc:#c2410c; --acc2:#0f6e56; --gold:#b8860b;
+    --strong:#a32d2d; --moderate:#ba7517; --weak:#5f5e5a;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Iowan Old Style','Palatino Linotype',Georgia,serif;
+       background:var(--paper);color:var(--ink);line-height:1.6;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+  header{border-bottom:3px double var(--ink);padding:36px 0 22px;margin-bottom:8px}
+  .kicker{font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:11px;letter-spacing:.28em;
+          text-transform:uppercase;color:var(--acc);font-weight:700}
+  h1{font-size:46px;line-height:1.02;letter-spacing:-.5px;margin:6px 0 4px;font-weight:800}
+  .sub{color:var(--muted);font-size:15px;font-style:italic}
+  .meta{font-family:ui-monospace,monospace;font-size:11px;color:var(--muted);margin-top:14px;letter-spacing:.04em}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;
+         background:var(--line);border:1px solid var(--line);margin:26px 0}
+  .stat{background:var(--card);padding:18px 20px}
+  .stat .n{font-size:30px;font-weight:800;letter-spacing:-1px;font-feature-settings:"tnum"}
+  .stat .l{font-family:ui-monospace,monospace;font-size:10px;text-transform:uppercase;
+           letter-spacing:.16em;color:var(--muted);margin-top:3px}
+  .stat.alert .n{color:var(--strong)}
+  h2{font-size:13px;font-family:ui-monospace,monospace;text-transform:uppercase;letter-spacing:.2em;
+     color:var(--ink);border-bottom:1px solid var(--ink);padding-bottom:8px;margin:38px 0 18px;font-weight:700}
+  .signal{background:var(--card);border:1px solid var(--line);border-left-width:5px;
+          margin-bottom:14px;padding:20px 24px}
+  .signal.strong{border-left-color:var(--strong)}
+  .signal.moderate{border-left-color:var(--moderate)}
+  .signal.weak{border-left-color:var(--weak)}
+  .signal.none{border-left-color:var(--line);opacity:.62}
+  .srow{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;flex-wrap:wrap}
+  .sname{font-size:21px;font-weight:800;letter-spacing:-.3px}
+  .sname .ae{color:var(--muted);font-weight:400;font-style:italic}
+  .badge{font-family:ui-monospace,monospace;font-size:10px;font-weight:700;text-transform:uppercase;
+         letter-spacing:.14em;padding:5px 11px;border-radius:2px;white-space:nowrap}
+  .badge.strong{background:#fceaea;color:var(--strong)}
+  .badge.moderate{background:#faeeda;color:var(--moderate)}
+  .badge.weak{background:#f1efe8;color:var(--weak)}
+  .badge.none{background:#f1efe8;color:var(--muted)}
+  .metrics{display:flex;gap:26px;flex-wrap:wrap;margin-top:16px;
+           font-family:ui-monospace,monospace;font-size:12px}
+  .metrics div span{display:block;font-size:18px;font-weight:700;color:var(--ink);
+                    font-feature-settings:"tnum";margin-top:2px}
+  .metrics div small{color:var(--muted);text-transform:uppercase;letter-spacing:.1em;font-size:9.5px}
+  .detail{margin-top:18px;border-top:1px dashed var(--line);padding-top:16px}
+  .detail h4{font-family:ui-monospace,monospace;font-size:10px;text-transform:uppercase;
+             letter-spacing:.16em;color:var(--acc2);margin-bottom:10px}
+  table{width:100%;border-collapse:collapse;font-family:ui-monospace,monospace;font-size:12px}
+  th{text-align:left;color:var(--muted);font-weight:600;text-transform:uppercase;font-size:9.5px;
+     letter-spacing:.1em;padding:6px 10px;border-bottom:1px solid var(--line)}
+  td{padding:7px 10px;border-bottom:1px solid #efece2}
+  .pillY{color:var(--strong);font-weight:700}
+  .pillN{color:var(--muted)}
+  .gradient{background:#fbf6ec;border:1px solid #e8dcc0;padding:12px 16px;margin-top:14px;font-size:13px}
+  .gradient b{color:var(--acc)}
+  .chartbox{margin-top:16px;height:180px}
+  footer{border-top:3px double var(--ink);margin-top:50px;padding:24px 0 60px;
+         font-family:ui-monospace,monospace;font-size:11px;color:var(--muted);line-height:1.8}
+  .disc{background:#f1efe8;border:1px solid var(--line);padding:14px 18px;margin:8px 0 0;
+        font-size:12px;color:var(--muted);font-family:ui-monospace,monospace;line-height:1.7}
+  .filterbar{display:flex;gap:8px;margin:8px 0 0;flex-wrap:wrap}
+  .fbtn{font-family:ui-monospace,monospace;font-size:11px;padding:6px 14px;border:1px solid var(--line);
+        background:var(--card);cursor:pointer;text-transform:uppercase;letter-spacing:.1em;border-radius:2px}
+  .fbtn.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="kicker">Continuous Post-Market Surveillance · Sub-Saharan Africa</div>
+    <h1>Sentinel&#8202;-&#8202;Afrika</h1>
+    <div class="sub">Real-world safety signal detection for populations clinical trials left behind</div>
+    <div class="meta" id="meta">Loading report&hellip;</div>
+  </header>
+
+  <div class="stats" id="stats"></div>
+
+  <div class="filterbar" id="filterbar"></div>
+
+  <h2>Detected Signals</h2>
+  <div id="signals"></div>
+
+  <div class="disc" id="disclaimer"></div>
+
+  <footer>
+    SENTINEL-AFRIKA MVP &middot; demonstration build on synthetic data<br>
+    Methods: PRR / ROR / EBGM disproportionality &middot; Fisher exact for rare events &middot;
+    Kaplan-Meier time-to-event &middot; CYP2B6 pharmacogenomic stratification<br>
+    Not for clinical use. Signals require epidemiological review &amp; confirmatory study before any regulatory action.
+  </footer>
+</div>
+
+<script>
+const CONF_ORDER = {strong:0, moderate:1, weak:2, none:3};
+let DATA = null, FILTER = "all";
+
+async function load(){
+  try{
+    const res = await fetch('../output/signal_report.json');
+    DATA = await res.json();
+  }catch(e){
+    // Fallback: try embedded data element
+    const el = document.getElementById('embedded-data');
+    if(el){ DATA = JSON.parse(el.textContent); }
+    else { document.getElementById('meta').textContent =
+      'Could not load output/signal_report.json — run the pipeline first (python -m src.pipeline).'; return; }
+  }
+  render();
+}
+
+function render(){
+  const cs = DATA.cohort_summary;
+  document.getElementById('meta').textContent =
+    `Generated ${new Date(DATA.generated_at).toLocaleString()} · ${Object.keys(cs.countries).length} countries · feed: synthetic HIV/ARV cohort`;
+
+  const flagged = DATA.signals.filter(s=>s.signal_flag);
+  const strong = flagged.filter(s=>s.confidence==='strong').length;
+  const stats = [
+    ['Patients', cs.total_patients.toLocaleString(), ''],
+    ['Exposures', cs.total_exposures.toLocaleString(), ''],
+    ['Adverse events', cs.total_aes.toLocaleString(), ''],
+    ['Pairs screened', DATA.signals.length, ''],
+    ['Signals flagged', flagged.length, 'alert'],
+  ];
+  document.getElementById('stats').innerHTML = stats.map(([l,n,c])=>
+    `<div class="stat ${c}"><div class="n">${n}</div><div class="l">${l}</div></div>`).join('');
+
+  const filters = ['all','strong','moderate','weak','none'];
+  document.getElementById('filterbar').innerHTML = filters.map(f=>
+    `<button class="fbtn ${f===FILTER?'on':''}" onclick="setFilter('${f}')">${f}</button>`).join('');
+
+  const list = [...DATA.signals].sort((a,b)=>{
+    const ca = a.signal_flag?CONF_ORDER[a.confidence]:CONF_ORDER.none;
+    const cb = b.signal_flag?CONF_ORDER[b.confidence]:CONF_ORDER.none;
+    if(ca!==cb) return ca-cb;
+    return b.prr-a.prr;
+  }).filter(s=>{
+    if(FILTER==='all') return true;
+    const c = s.signal_flag?s.confidence:'none';
+    return c===FILTER;
+  });
+
+  document.getElementById('signals').innerHTML = list.map(renderSignal).join('') ||
+    '<p style="color:var(--muted);font-style:italic">No signals in this filter.</p>';
+
+  list.forEach(s=>{ if(s.temporal && s.signal_flag) drawChart(s); });
+
+  document.getElementById('disclaimer').innerHTML =
+    '<b>Reading the signals:</b> PRR = proportional reporting ratio (≈ relative risk vs comparator drugs). ' +
+    'EBGM05 = lower bound of Bayesian-shrunk estimate (conservative). Where a pooled signal is only moderate but ' +
+    'pharmacogenomic stratification shows a strong gradient, the population-level number is <i>masking</i> a ' +
+    'high-risk subgroup — the exact failure mode of trials with no African representation.';
+}
+
+function setFilter(f){ FILTER=f; render(); }
+
+function key(label, val){ return `<div><small>${label}</small><span>${val}</span></div>`; }
+
+function renderSignal(s){
+  const conf = s.signal_flag ? s.confidence : 'none';
+  const ct = s.contingency;
+  let html = `<div class="signal ${conf}">
+    <div class="srow">
+      <div class="sname">${s.drug_name||s.drug} <span class="ae">&rarr; ${prettyAE(s.ae_code)}</span></div>
+      <span class="badge ${conf}">${s.signal_flag?conf:'no signal'}</span>
+    </div>
+    <div class="metrics">
+      ${key('PRR', s.prr.toFixed(2))}
+      ${key('95% CI', '['+s.prr_ci[0].toFixed(1)+', '+s.prr_ci[1].toFixed(1)+']')}
+      ${key('EBGM', s.ebgm.toFixed(2))}
+      ${key('EBGM05', s.ebgm05.toFixed(2))}
+      ${key('χ²', s.chi2.toFixed(1))}
+      ${key('exposed events', ct.a)}
+      ${key('control events', ct.c)}
+    </div>`;
+
+  if(s.pgx_stratified){
+    const rows = s.pgx_stratified.by_phenotype.map(r=>{
+      const f = r.signal_flag?'pillY':'pillN';
+      return `<tr><td>${r.stratum_phenotype}</td><td>${r.n_exposed}</td><td>${r.events_exposed}</td>
+        <td>${r.prr.toFixed(2)}</td><td class="${f}">${r.signal_flag?r.confidence:'—'}</td></tr>`;
+    }).join('');
+    html += `<div class="detail"><h4>⚥ Pharmacogenomic stratification · CYP2B6</h4>
+      <table><thead><tr><th>Metabolizer</th><th>N exposed</th><th>Events</th><th>PRR</th><th>Signal</th></tr></thead>
+      <tbody>${rows}</tbody></table>
+      <div class="gradient">Pooled PRR <b>${s.pgx_stratified.overall.prr}</b> (${s.pgx_stratified.overall.confidence})
+      conceals a dose-response gradient: <b>slow metabolizers</b> carry the bulk of the risk.</div></div>`;
+  }
+
+  if(s.temporal && s.signal_flag){
+    html += `<div class="detail"><h4>⏱ Time-to-event (cumulative risk after initiation)</h4>
+      <div class="chartbox"><canvas id="chart-${s.drug}-${s.ae_code}"></canvas></div></div>`;
+  }
+
+  if(s.substandard_check && s.substandard_check.interpretation!=='insufficient_data'){
+    html += `<div class="detail"><h4>⚗ Substandard-medicine confounder check</h4>
+      <div class="metrics">${key('Interpretation', s.substandard_check.interpretation.replace(/_/g,' '))}</div></div>`;
+  }
+
+  html += `</div>`;
+  return html;
+}
+
+function drawChart(s){
+  const t = s.temporal;
+  const id = `chart-${s.drug}-${s.ae_code}`;
+  const el = document.getElementById(id);
+  if(!el) return;
+  const pts = [
+    {x:0,y:0},{x:30,y:(t.risk_at_30d||0)*100},{x:90,y:(t.risk_at_90d||0)*100},
+    {x:180,y:(t.risk_at_180d||0)*100},{x:365,y:(t.risk_at_365d||0)*100}
+  ];
+  new Chart(el,{type:'line',data:{datasets:[{data:pts,borderColor:'#c2410c',
+    backgroundColor:'rgba(194,65,12,.08)',fill:true,tension:.3,pointRadius:3}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+    scales:{x:{type:'linear',title:{display:true,text:'days since drug start'},
+      ticks:{font:{family:'monospace',size:10}}},
+      y:{title:{display:true,text:'cumulative risk %'},
+      ticks:{font:{family:'monospace',size:10}}}}}});
+}
+
+function prettyAE(code){
+  const m={NTD:'Neural tube defect',HEPATOTOX:'Drug-induced hepatitis',
+    CNS_INSOMNIA:'Insomnia / sleep disturbance',CNS_DEPRESS:'Depression',
+    CNS_DIZZY:'Dizziness',RASH:'Drug eruption',RENAL:'Acute kidney injury',
+    NEUROPATHY:'Peripheral neuropathy',GI:'GI disorder',ANEMIA:'Anemia'};
+  return m[code]||code;
+}
+
+load();
+</script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+pandas>=2.0
+numpy>=1.24
+scipy>=1.10
+flask>=3.0
+# Optional (not required for MVP — KM/log-rank are implemented from scratch):
+# lifelines>=0.27   # for production-grade survival analysis
+# pytest>=7.0       # for running tests via pytest

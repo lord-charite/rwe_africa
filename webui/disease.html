@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Disease state · Sentinel-Afrika</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root{
+    --green:#1d9e75; --green-d:#0f6e56; --green-l:#e1f5ee;
+    --ink:#16201c; --muted:#69756f; --line:#e3e6e2; --bg:#f6f8f6; --card:#fff;
+    --rising:#a32d2d; --falling:#0f6e56; --stable:#69756f;
+    --high:#a32d2d; --high-bg:#fceaea; --mod:#ba7517; --mod-bg:#faeeda; --low:#69756f; --low-bg:#f1efe8;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.6}
+  .wrap{max-width:1020px;margin:0 auto;padding:0 22px}
+  header{padding:34px 0 18px}
+  .brand{display:flex;align-items:center;gap:13px}
+  .dot{width:42px;height:42px;border-radius:50%;background:var(--green);display:flex;align-items:center;justify-content:center}
+  .dot svg{width:22px;height:22px;fill:#fff}
+  h1{font-size:25px;font-weight:600;letter-spacing:-.4px}
+  .tag{font-size:13.5px;color:var(--muted)}
+  .lede{font-family:'Newsreader',Georgia,serif;font-size:17.5px;line-height:1.55;color:var(--ink);margin:18px 0 0;max-width:660px}
+
+  nav.tabs{display:flex;gap:6px;margin:16px 0 4px;font-size:13.5px}
+  nav.tabs a{padding:8px 14px;border-radius:9px;color:var(--muted);text-decoration:none;font-weight:500}
+  nav.tabs a.on{background:var(--ink);color:#fff}
+  nav.tabs a:not(.on):hover{background:var(--card);color:var(--ink)}
+
+  .ctrl{display:flex;gap:12px;flex-wrap:wrap;align-items:end;background:var(--card);
+        border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-top:14px}
+  .ctrl label{font-size:12px;color:var(--muted);display:block;margin-bottom:4px;font-weight:500}
+  .ctrl select{height:38px;padding:0 12px;border:1px solid var(--line);border-radius:9px;
+               font-family:inherit;font-size:14px;background:#fff;min-width:170px}
+  .src{margin-left:auto;font-size:11.5px;color:var(--muted);font-family:'IBM Plex Mono',monospace}
+  .src .pulse{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--green);
+              margin-right:5px;vertical-align:1px}
+
+  .alerts{margin-top:14px}
+  .alert{display:flex;align-items:flex-start;gap:14px;background:var(--card);border:1px solid var(--line);
+         border-left:4px solid var(--rising);border-radius:12px;padding:13px 17px;margin-bottom:8px}
+  .alert.moderate{border-left-color:var(--mod)}
+  .alert.low{border-left-color:var(--low)}
+  .alert .sev{font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:500;text-transform:uppercase;
+              letter-spacing:.14em;padding:4px 10px;border-radius:6px;flex-shrink:0;align-self:flex-start;margin-top:2px}
+  .alert.high .sev{background:var(--high-bg);color:var(--high)}
+  .alert.moderate .sev{background:var(--mod-bg);color:var(--mod)}
+  .alert.low .sev{background:var(--low-bg);color:var(--low)}
+  .alert h3{font-size:15px;font-weight:500;margin-bottom:2px}
+  .alert p{font-size:13px;color:var(--muted);line-height:1.55}
+  .alert .meta{font-size:11.5px;color:var(--muted);font-family:'IBM Plex Mono',monospace;margin-top:5px}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+  .ind-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+  .ind-name{font-size:13px;color:var(--muted);line-height:1.4;max-width:75%}
+  .trend{font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:500;text-transform:uppercase;
+         letter-spacing:.08em;padding:3px 9px;border-radius:6px}
+  .trend.rising{background:#fceaea;color:var(--rising)}
+  .trend.falling{background:var(--green-l);color:var(--falling)}
+  .trend.stable{background:var(--low-bg);color:var(--stable)}
+  .big{font-size:34px;font-weight:500;letter-spacing:-.8px;color:var(--ink);font-feature-settings:"tnum";margin-top:2px}
+  .unit{font-size:13px;color:var(--muted);margin-left:4px;font-weight:400}
+  .year{font-size:11.5px;color:var(--muted);font-family:'IBM Plex Mono',monospace;margin-top:2px}
+  .spark{height:48px;margin-top:10px}
+
+  .heat{margin-top:14px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;overflow-x:auto}
+  .heat table{border-collapse:collapse;width:100%;font-size:13px}
+  .heat th,.heat td{padding:9px 12px;text-align:right;font-variant-numeric:tabular-nums}
+  .heat th:first-child,.heat td:first-child{text-align:left;font-size:12.5px;color:var(--muted)}
+  .heat thead th{font-size:11px;color:var(--muted);font-family:'IBM Plex Mono',monospace;
+                 text-transform:uppercase;letter-spacing:.08em;padding-bottom:10px;border-bottom:1px solid var(--line)}
+  .heat tbody tr:not(:last-child) td{border-bottom:1px dashed var(--line)}
+  .cell{display:inline-block;padding:2px 8px;border-radius:5px;min-width:50px;text-align:right}
+
+  .summary{font-family:'Newsreader',Georgia,serif;font-size:15.5px;font-style:italic;
+           color:var(--ink);margin-top:14px;padding:14px 17px;background:var(--green-l);border-radius:12px}
+
+  footer{padding:28px 0 56px;color:var(--muted);font-size:12px;line-height:1.7;font-family:'IBM Plex Mono',monospace}
+  .loading{text-align:center;padding:36px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="dot"><svg viewBox="0 0 24 24"><path d="M12 2L4 5v6c0 5.55 3.84 10.74 8 12 4.16-1.26 8-6.45 8-12V5l-8-3zm-1 14l-4-4 1.4-1.4 2.6 2.6 5.6-5.6L18 9l-7 7z"/></svg></div>
+      <div>
+        <h1>Disease state</h1>
+        <div class="tag">Public real-world data · WHO GHO + outbreak alerts</div>
+      </div>
+    </div>
+    <p class="lede">Track how diseases are actually moving across African countries. Combines WHO indicator trends with active outbreak alerts — to read alongside the One-click brief.</p>
+    <nav class="tabs">
+      <a href="/">One-click</a>
+      <a href="/disease.html" class="on">Disease state</a>
+    </nav>
+  </header>
+
+  <div class="ctrl">
+    <div><label>Country</label>
+      <select id="country">
+        <option value="NGA">Nigeria</option>
+        <option value="ZAF">South Africa</option>
+        <option value="KEN" selected>Kenya</option>
+        <option value="UGA">Uganda</option>
+        <option value="ETH">Ethiopia</option>
+        <option value="BWA">Botswana</option>
+        <option value="TZA">Tanzania</option>
+        <option value="COD">DR Congo</option>
+      </select></div>
+    <div><label>Mode</label>
+      <select id="mode"><option value="0">Cached / offline-safe</option><option value="1">Live WHO GHO</option></select></div>
+    <div class="src" id="src"><span class="pulse"></span>Initializing…</div>
+  </div>
+
+  <div id="summary"></div>
+  <div id="alerts"></div>
+  <div id="indicators"></div>
+  <div id="heatmap"></div>
+
+  <footer>
+    Sentinel-Afrika · disease state tracker · public-data layer<br>
+    Sources: WHO Global Health Observatory (<code>ghoapi.azureedge.net</code>) · WHO Disease Outbreak News<br>
+    Offline-first: cached fetches refresh every 24h; bundled snapshot used if network is unavailable.<br>
+    Not a clinical decision tool. Aggregate population data, not individual patient guidance.
+  </footer>
+</div>
+
+<script>
+let COUNTRY='KEN', LIVE=false;
+
+async function load(){
+  document.getElementById('summary').innerHTML='<div class="loading">Loading…</div>';
+  document.getElementById('alerts').innerHTML='';
+  document.getElementById('indicators').innerHTML='';
+  let snap;
+  try{
+    const r=await fetch(`/api/disease/${COUNTRY}?live=${LIVE?1:0}`);
+    snap=await r.json();
+  }catch(e){
+    document.getElementById('summary').innerHTML='<div class="loading" style="color:var(--rising)">Could not reach the API. Start with <code>python run_demo.py --serve</code>.</div>';
+    return;
+  }
+  render(snap);
+  loadHeatmap();
+}
+
+function render(snap){
+  document.getElementById('summary').innerHTML=
+    `<div class="summary">${snap.country_name} · ${snap.summary}</div>`;
+
+  // Source attribution
+  const sources=[...new Set(snap.indicators.map(i=>i.source))];
+  document.getElementById('src').innerHTML=
+    `<span class="pulse"></span>${snap.generated_at.slice(0,16)} · ${sources.join(' / ')}`;
+
+  // Alerts
+  if(snap.outbreaks && snap.outbreaks.length){
+    const html=snap.outbreaks.map(a=>`
+      <div class="alert ${a.severity}">
+        <span class="sev">${a.severity}</span>
+        <div style="flex:1">
+          <h3>${a.disease} — ${a.country_name}</h3>
+          <p>${a.headline}</p>
+          <div class="meta">reported ${a.date_reported}${a.cases?` · ${a.cases.toLocaleString()} cases`:''}${a.deaths?` · ${a.deaths.toLocaleString()} deaths`:''}</div>
+        </div>
+      </div>`).join('');
+    document.getElementById('alerts').innerHTML=html;
+  }
+
+  // Indicators
+  const cards=snap.indicators.map((ind,i)=>{
+    const trend=ind.trend_5yr||'—';
+    const trendArrow={rising:'↑',falling:'↓',stable:'→'}[trend]||'—';
+    const tPct=ind.trend_pct!=null?` ${ind.trend_pct>0?'+':''}${ind.trend_pct}%`:'';
+    const val=formatVal(ind.latest_value);
+    return `
+    <div class="card">
+      <div class="ind-head">
+        <div class="ind-name">${ind.indicator_name}</div>
+        <span class="trend ${trend}">${trendArrow}${tPct}</span>
+      </div>
+      <div class="big">${val}<span class="unit">${ind.unit||''}</span></div>
+      <div class="year">${ind.disease} · ${ind.latest_year}</div>
+      <div class="spark"><canvas id="spark-${i}"></canvas></div>
+    </div>`;
+  }).join('');
+  document.getElementById('indicators').innerHTML=`<div class="grid">${cards}</div>`;
+  // Draw sparklines after DOM is ready
+  setTimeout(()=>{
+    snap.indicators.forEach((ind,i)=>{
+      const el=document.getElementById(`spark-${i}`);
+      if(!el)return;
+      new Chart(el,{type:'line',
+        data:{labels:ind.points.map(p=>p.year),datasets:[{data:ind.points.map(p=>p.value),
+          borderColor:'#1d9e75',backgroundColor:'rgba(29,158,117,.12)',fill:true,tension:.25,
+          pointRadius:0,borderWidth:1.6}]},
+        options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{enabled:true}},
+          scales:{x:{display:false},y:{display:false}}}});
+    });
+  },20);
+}
+
+async function loadHeatmap(){
+  try{
+    const r=await fetch(`/api/disease/region?countries=NGA,ZAF,KEN,UGA,ETH,BWA,TZA&live=${LIVE?1:0}`);
+    const data=await r.json();
+    // Pivot into indicator x country
+    const pivot={};
+    const countries=[...new Set(data.rows.map(r=>r.country))];
+    data.rows.forEach(r=>{
+      if(!pivot[r.indicator_name]) pivot[r.indicator_name]={disease:r.disease,vals:{}};
+      pivot[r.indicator_name].vals[r.country]={v:r.latest_value,trend:r.trend_5yr};
+    });
+    // Build a min/max per indicator for relative colouring
+    let html=`<div class="heat"><div style="font-size:11px;color:var(--muted);font-family:'IBM Plex Mono',monospace;text-transform:uppercase;letter-spacing:.16em;margin-bottom:12px">Regional comparison · latest values</div>
+      <table><thead><tr><th>Indicator</th>${countries.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>`;
+    Object.entries(pivot).forEach(([ind,info])=>{
+      const vals=Object.values(info.vals).map(x=>x.v).filter(v=>v!=null);
+      const min=Math.min(...vals), max=Math.max(...vals);
+      html+=`<tr><td>${ind.length>60?ind.slice(0,57)+'…':ind}</td>`;
+      countries.forEach(c=>{
+        const x=info.vals[c];
+        if(!x){html+=`<td>—</td>`;return;}
+        const norm=max===min?0.5:(x.v-min)/(max-min);
+        const bg=heatColor(norm, info.disease);
+        html+=`<td><span class="cell" style="background:${bg}">${formatVal(x.v)}</span></td>`;
+      });
+      html+=`</tr>`;
+    });
+    html+=`</tbody></table></div>`;
+    document.getElementById('heatmap').innerHTML=html;
+  }catch(e){}
+}
+
+function heatColor(norm, disease){
+  // Higher disease burden = warmer color. Higher coverage (good) = cooler.
+  const flip = disease==='Immunization';
+  const t = flip ? 1-norm : norm;
+  if(t<0.2) return 'rgba(29,158,117,0.12)';
+  if(t<0.5) return 'rgba(186,117,23,0.13)';
+  if(t<0.8) return 'rgba(163,45,45,0.15)';
+  return 'rgba(163,45,45,0.28)';
+}
+
+function formatVal(v){
+  if(v==null)return'—';
+  if(v>=1e6)return(v/1e6).toFixed(1)+'M';
+  if(v>=1e3)return(v/1e3).toFixed(1)+'k';
+  if(v>=100)return Math.round(v).toLocaleString();
+  if(v>=10)return v.toFixed(1);
+  return v.toFixed(2);
+}
+
+document.getElementById('country').addEventListener('change',e=>{COUNTRY=e.target.value;load();});
+document.getElementById('mode').addEventListener('change',e=>{LIVE=e.target.value==='1';load();});
+load();
+</script>
+</body>
+</html>
